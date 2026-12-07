@@ -52,7 +52,9 @@ public sealed class OperatorSessionController
     private string? _lastErrorCode;
     private ushort? _lastDeviceErrorCode;
     private int _lastFailedScrewLocalIndex;
+    /// <summary>0 = idle; otherwise the generation token owning the active cycle.</summary>
     private int _cycleInProgress;
+    private int _cycleGeneration;
     private CancellationTokenSource? _cycleCts;
     private CancellationTokenSource? _loadCts;
     private int _templateSurfaceCount = 1;
@@ -670,7 +672,8 @@ public sealed class OperatorSessionController
         if (_currentIndex < 0 || _currentIndex >= _positions.Length)
             throw new InvalidOperationException("No active screw index.");
 
-        if (Interlocked.CompareExchange(ref _cycleInProgress, 1, 0) != 0)
+        var myGen = Interlocked.Increment(ref _cycleGeneration);
+        if (Interlocked.CompareExchange(ref _cycleInProgress, myGen, 0) != 0)
             throw new InvalidOperationException("Screw cycle already in progress.");
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -679,24 +682,25 @@ public sealed class OperatorSessionController
 
         try
         {
-            await RunCurrentScrewCycleCoreAsync(linked.Token).ConfigureAwait(false);
+            await RunCurrentScrewCycleCoreAsync(linked.Token, myGen).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            RestoreInProgressScrewToPending();
+            TryRestorePendingIfGenerationCurrent(myGen);
             _logger.LogInformation("Screw cycle cancelled (session reset / park).");
             NotifyChanged();
         }
         catch (Exception)
         {
             // Timeout / IO / device faults must not leave the hole stuck InProgress.
-            RestoreInProgressScrewToPending();
+            TryRestorePendingIfGenerationCurrent(myGen);
             NotifyChanged();
             throw;
         }
         finally
         {
-            Interlocked.Exchange(ref _cycleInProgress, 0);
+            // Only the owning generation may clear the gate (force-clear may have started a newer cycle).
+            Interlocked.CompareExchange(ref _cycleInProgress, 0, myGen);
             Interlocked.CompareExchange(ref _cycleCts, null, linked);
         }
     }
@@ -732,6 +736,15 @@ public sealed class OperatorSessionController
             NotifyChanged();
             _logger.LogWarning(
                 "Screw cycle still marked in-progress after cancel wait; force-cleared gate and restored Pending.");
+
+            try
+            {
+                await _hardware.RecoverAfterForcedCycleAbortAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "RecoverAfterForcedCycleAbort failed after force-clear.");
+            }
         }
     }
 
@@ -772,7 +785,20 @@ public sealed class OperatorSessionController
         }
     }
 
-    private async Task RunCurrentScrewCycleCoreAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Restore Pending only when this generation still owns the gate, or the gate is idle
+    /// after force-clear. Never touch state owned by a newer cycle.
+    /// </summary>
+    private void TryRestorePendingIfGenerationCurrent(int cycleGeneration)
+    {
+        var gate = Volatile.Read(ref _cycleInProgress);
+        if (gate != 0 && gate != cycleGeneration)
+            return;
+
+        RestoreInProgressScrewToPending();
+    }
+
+    private async Task RunCurrentScrewCycleCoreAsync(CancellationToken cancellationToken, int cycleGeneration)
     {
         var idx = _currentIndex;
         var localIndex = _positions[idx].Index;
@@ -838,6 +864,21 @@ public sealed class OperatorSessionController
         }
 
         LastTighteningSamples = samples.ToArray();
+
+        // Force-clear may have invalidated this generation while hardware ignored cancel.
+        if (Volatile.Read(ref _cycleInProgress) != cycleGeneration)
+        {
+            _logger.LogWarning(
+                "Discarding stale screw cycle generation {Generation} after force-clear.",
+                cycleGeneration);
+            // Do not Restore when a newer cycle already owns InProgress.
+            TryRestorePendingIfGenerationCurrent(cycleGeneration);
+            NotifyChanged();
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
         var curveDiag = _hardware.LastCurveDiagnostic
                         ?? (samples.Count == 0
                             ? new TighteningCurveDiagnostic(0, 0, "No curve samples from hardware.")
@@ -847,7 +888,8 @@ public sealed class OperatorSessionController
         var program = _programs[idx];
         var eval = LockCurveEvaluator.Evaluate(samples.ToArray(), program);
         var device = _hardware.LastOutcome;
-        var deviceOk = device?.DeviceOk ?? true;
+        // Missing device outcome must not count as OK (host-side false green).
+        var deviceOk = device?.DeviceOk ?? false;
 
         LastTighteningResult = new LastTighteningResultSummary(
             _serialNumber,

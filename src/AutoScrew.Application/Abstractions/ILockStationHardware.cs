@@ -21,4 +21,11 @@ public interface ILockStationHardware
 
     /// <summary>清除控制器故障/错误（如 IEMD ClearErrors）；仿真为空操作。无连接时不应抛出让解锁失败。</summary>
     Task ClearErrorsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Host force-cleared a hung cycle gate: best-effort tear-down/reconnect so DeviceSession is not left busy.
+    /// Simulation / tests: no-op.
+    /// </summary>
+    Task RecoverAfterForcedCycleAbortAsync(CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
 }

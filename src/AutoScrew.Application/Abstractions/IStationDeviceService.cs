@@ -94,6 +94,11 @@ public interface IStationDeviceService
 
     Task<TestConnectionResult> ApplyDeviceAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Tear down and rebuild the client even if <see cref="IsDeviceBusy"/> — only for host force-clear recovery.
+    /// </summary>
+    Task ForceReconnectAfterAbortAsync(CancellationToken cancellationToken = default);
+
     Task EnsureClientAsync(CancellationToken cancellationToken = default);
 
     DeviceSummary? GetDeviceSummary();

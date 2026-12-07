@@ -102,6 +102,9 @@ public sealed class ControllerTraceServiceTests
         public Task<TestConnectionResult> ApplyDeviceAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new TestConnectionResult(true, "ok"));
 
+        public Task ForceReconnectAfterAbortAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
         public Task EnsureClientAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public DeviceSummary? GetDeviceSummary() => null;

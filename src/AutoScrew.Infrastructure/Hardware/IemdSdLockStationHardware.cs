@@ -54,6 +54,9 @@ public sealed class IemdSdLockStationHardware : ILockStationHardware
         }
     }
 
+    public Task RecoverAfterForcedCycleAbortAsync(CancellationToken cancellationToken = default) =>
+        _devices.ForceReconnectAfterAbortAsync(cancellationToken);
+
     public async Task PrepareForJobAsync(CancellationToken cancellationToken = default, int? sequenceId = null)
     {
         await _devices.EnsureClientAsync(cancellationToken).ConfigureAwait(false);

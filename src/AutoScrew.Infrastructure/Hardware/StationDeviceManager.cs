@@ -90,6 +90,25 @@ public sealed class StationDeviceManager : IStationDeviceService, IAsyncDisposab
         if (_useSimulatedHardware)
             return new TestConnectionResult(false, "Simulation mode: set AutoScrew:UseSimulatedHardware=false to apply device.");
 
+        if (IsDeviceBusy)
+            return new TestConnectionResult(false, "Device is busy (tightening cycle in progress); apply rejected.");
+
+        return await ApplyDeviceCoreAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ForceReconnectAfterAbortAsync(CancellationToken cancellationToken = default)
+    {
+        if (_useSimulatedHardware)
+            return;
+
+        _logger.LogWarning("Force reconnect after hung cycle abort (bypassing busy guard).");
+        var result = await ApplyDeviceCoreAsync(cancellationToken).ConfigureAwait(false);
+        if (!result.Success)
+            _logger.LogWarning("Force reconnect after abort failed: {Message}", result.Message);
+    }
+
+    private async Task<TestConnectionResult> ApplyDeviceCoreAsync(CancellationToken cancellationToken)
+    {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

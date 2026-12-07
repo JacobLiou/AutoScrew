@@ -165,6 +165,20 @@ dotnet publish src/AutoScrew.Hmi/AutoScrew.Hmi.csproj `
 
 `appsettings.json` 不入库（.gitignore 排除，可能含加密连接串）。新机器首次部署时，复制仓库内 `src/AutoScrew.Hmi/appsettings.template.json` 为输出目录的 `appsettings.json`，并按现场调整：`UseMockMes` / `UseSimulatedHardware` 置 `false`、`StationId`、`Authentication:Mims.ConnectionStringDpapiBase64`（用 `tools/EncryptMimsConnectionString` 生成，见 [CONNECTION_STRING_ENCRYPTION.md](CONNECTION_STRING_ENCRYPTION.md)）、`Serilog` 日志路径。模板默认值为仿真态，误用不会驱动真机。
 
+### 产线必改配置（上线检查）
+
+| 配置项 | 产线值 | 说明 |
+|--------|--------|------|
+| `AutoScrew:UseSimulatedHardware` | `false` | 真机电批；`true` 不会驱动设备 |
+| `AutoScrew:UseMockMes` / MesMode | ProductKey（非 Mock） | 现场为简单 ProductKey 校验；模板在局域网 |
+| `AutoScrew:Simulation:FeedFailureMode` | `None` | 真机路径仍走仿真取钉桩，勿留故障注入 |
+| `AutoScrew:AutoRunScrewCycle` | `true` | 与现场连拧一致 |
+| `AutoScrew:AutoChainNextScrew` | `true` | 与 AutoRun 配套；模板已默认 true |
+| `Authentication:FallbackToMockAccountsOnMimsFailure` | `false` | 禁止 MIMS 失败时落到演示账号 |
+| LAN 根路径 / 密码 | 现场值 | `OptionalNetworkArchiveRoot` 或 mes-settings 中 LAN；模板在 `{LAN}\process\{PN}\` |
+
+上线前稳定性抽检见 [GO_LIVE_STABILITY_FAT.md](GO_LIVE_STABILITY_FAT.md)。
+
 ### 在目标机器上运行
 
 ```bash

@@ -54,6 +54,54 @@ public sealed class OperatorSessionCycleRobustnessTests
         await cycleTask.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    [Fact]
+    public async Task StopForceClear_ThenNewCycle_OldFinallyDoesNotClearNewGate()
+    {
+        await using var env = await RobustnessEnv.CreateAsync(hangIgnoringCancel: true);
+
+        env.Controller.RequestScanDialog();
+        await env.Controller.SubmitSerialNumberAsync("SN-ROB-GEN-01");
+
+        var cycle1 = env.Controller.RunCurrentScrewCycleAsync();
+        await env.Hardware.EnteredTighten.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        await env.Controller.StopActiveScrewCycleAsync();
+        Assert.False(env.Controller.IsCycleInProgress);
+        Assert.Equal(1, env.Hardware.RecoverAfterForcedAbortCalls);
+
+        env.Hardware.ResetEnteredTighten();
+        var cycle2 = env.Controller.RunCurrentScrewCycleAsync();
+        await env.Hardware.EnteredTighten.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(env.Controller.IsCycleInProgress);
+        Assert.Equal(StationScrewState.InProgress, env.Controller.ScrewStates[0]);
+
+        // Old hung cycle completes without observing cancel — its finally must not clear cycle2's gate.
+        env.Hardware.ReleaseHang();
+        await cycle1.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(env.Controller.IsCycleInProgress);
+        Assert.Equal(StationScrewState.InProgress, env.Controller.ScrewStates[0]);
+
+        env.Hardware.ReleaseHang();
+        await cycle2.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(env.Controller.IsCycleInProgress);
+    }
+
+    [Fact]
+    public async Task MissingLastOutcome_DoesNotScrewOk()
+    {
+        await using var env = await RobustnessEnv.CreateAsync(omitLastOutcome: true);
+
+        env.Controller.RequestScanDialog();
+        await env.Controller.SubmitSerialNumberAsync("SN-ROB-NULL-01");
+        await env.Controller.RunCurrentScrewCycleAsync();
+
+        Assert.Equal(JobSessionPhase.NgLocked, env.Controller.Phase);
+        Assert.Equal(StationScrewState.Ng, env.Controller.ScrewStates[0]);
+        Assert.Equal("DEVICE_NG", env.Controller.LastErrorCode);
+    }
+
     private sealed class RobustnessEnv : IAsyncDisposable
     {
         public OperatorSessionController Controller { get; }
@@ -68,7 +116,11 @@ public sealed class OperatorSessionCycleRobustnessTests
             _tempDir = tempDir;
         }
 
-        public static async Task<RobustnessEnv> CreateAsync(bool throwOnTighten = false, bool hangOnTighten = false)
+        public static async Task<RobustnessEnv> CreateAsync(
+            bool throwOnTighten = false,
+            bool hangOnTighten = false,
+            bool hangIgnoringCancel = false,
+            bool omitLastOutcome = false)
         {
             var tempDir = Path.Combine(Path.GetTempPath(), "autoscrew-rob-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
@@ -76,7 +128,7 @@ public sealed class OperatorSessionCycleRobustnessTests
             var templateFileName = "test-multisurface.product-template.json";
             File.Copy(source, Path.Combine(tempDir, templateFileName), overwrite: true);
 
-            var hardware = new ControllableHardware(throwOnTighten, hangOnTighten);
+            var hardware = new ControllableHardware(throwOnTighten, hangOnTighten, hangIgnoringCancel, omitLastOutcome);
             var simulation = Options.Create(new SimulationOptions());
             var controller = new OperatorSessionController(
                 new SimpleMesClient(templateFileName),
@@ -110,19 +162,40 @@ public sealed class OperatorSessionCycleRobustnessTests
     {
         private readonly bool _throwOnTighten;
         private readonly bool _hangOnTighten;
+        private readonly bool _hangIgnoringCancel;
+        private readonly bool _omitLastOutcome;
+        private TaskCompletionSource _enteredTighten =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly System.Collections.Concurrent.ConcurrentQueue<TaskCompletionSource> _hangReleases = new();
 
-        public ControllableHardware(bool throwOnTighten, bool hangOnTighten)
+        public ControllableHardware(
+            bool throwOnTighten,
+            bool hangOnTighten,
+            bool hangIgnoringCancel,
+            bool omitLastOutcome)
         {
             _throwOnTighten = throwOnTighten;
             _hangOnTighten = hangOnTighten;
+            _hangIgnoringCancel = hangIgnoringCancel;
+            _omitLastOutcome = omitLastOutcome;
         }
 
-        public TaskCompletionSource EnteredTighten { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource EnteredTighten => _enteredTighten;
+
+        public int RecoverAfterForcedAbortCalls { get; private set; }
 
         public LockHardwareOutcome? LastOutcome { get; private set; }
 
         public TighteningCurveDiagnostic? LastCurveDiagnostic { get; private set; }
+
+        public void ResetEnteredTighten() =>
+            _enteredTighten = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void ReleaseHang()
+        {
+            if (_hangReleases.TryDequeue(out var hang))
+                hang.TrySetResult();
+        }
 
         public Task PickScrewAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -131,14 +204,28 @@ public sealed class OperatorSessionCycleRobustnessTests
 
         public Task ClearErrorsAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
+        public Task RecoverAfterForcedCycleAbortAsync(CancellationToken cancellationToken = default)
+        {
+            RecoverAfterForcedAbortCalls++;
+            return Task.CompletedTask;
+        }
+
         public async IAsyncEnumerable<TorqueAngleSample> RunTighteningAsync(
             TighteningContext context,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            EnteredTighten.TrySetResult();
+            _enteredTighten.TrySetResult();
 
             if (_throwOnTighten)
                 throw new InvalidOperationException("simulated tighten fault");
+
+            if (_hangIgnoringCancel)
+            {
+                var hang = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _hangReleases.Enqueue(hang);
+                await hang.Task.ConfigureAwait(false);
+                yield break;
+            }
 
             if (_hangOnTighten)
             {
@@ -146,7 +233,8 @@ public sealed class OperatorSessionCycleRobustnessTests
                 yield break;
             }
 
-            LastOutcome = new LockHardwareOutcome(true, 0.25, 360, null, 1);
+            if (!_omitLastOutcome)
+                LastOutcome = new LockHardwareOutcome(true, 0.25, 360, null, 1);
             LastCurveDiagnostic = new TighteningCurveDiagnostic(1, 1, null);
             yield return new TorqueAngleSample(0, 0.1, 10, 0, null);
         }
