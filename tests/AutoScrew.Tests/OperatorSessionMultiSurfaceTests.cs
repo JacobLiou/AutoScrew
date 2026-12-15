@@ -80,6 +80,35 @@ public sealed class OperatorSessionMultiSurfaceTests
         Assert.Equal(6, fixture.LastUpload?.Screws.Count);
     }
 
+    [Fact]
+    public async Task CompletedJob_JobScrewStats_AggregatesAllSurfaces_NotOnlyActiveSurface()
+    {
+        await using var fixture = await MultiSurfaceFixture.CreateAsync();
+        var controller = fixture.Controller;
+
+        controller.RequestScanDialog();
+        await controller.SubmitSerialNumberAsync("SN-TEST-STATS");
+
+        await controller.RunCurrentScrewCycleAsync();
+        await controller.RunCurrentScrewCycleAsync();
+        controller.ConfirmAdvanceToNextSurface();
+        await controller.RunCurrentScrewCycleAsync();
+        controller.ConfirmAdvanceToNextSurface();
+        await controller.RunCurrentScrewCycleAsync();
+        await controller.RunCurrentScrewCycleAsync();
+        await controller.RunCurrentScrewCycleAsync();
+
+        Assert.Equal(JobSessionPhase.Completed, controller.Phase);
+        // Active-surface ScrewStates still only covers the last face (3 screws).
+        Assert.Equal(3, controller.ScrewStates.Count);
+
+        var stats = controller.GetJobScrewStats();
+        Assert.Equal(6, stats.Total);
+        Assert.Equal(6, stats.Ok);
+        Assert.Equal(0, stats.Ng);
+        Assert.Equal(0, stats.Pending);
+    }
+
     private sealed class MultiSurfaceFixture : IAsyncDisposable
     {
         public OperatorSessionController Controller { get; }

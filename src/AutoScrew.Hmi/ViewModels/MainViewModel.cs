@@ -823,11 +823,8 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        var total = _session.ScrewStates.Count;
-        var ok = _session.ScrewStates.Count(static state => state == StationScrewState.Ok);
-        var ng = _session.ScrewStates.Count(static state => state == StationScrewState.Ng);
-        var pending = _session.ScrewStates.Count(static state => state == StationScrewState.Pending);
-        var resultKey = ng == 0
+        var stats = _session.GetJobScrewStats();
+        var resultKey = stats.Ng == 0
             ? "S.Operation.CompletionResultOk"
             : "S.Operation.CompletionResultNg";
 
@@ -836,7 +833,12 @@ public partial class MainViewModel : ObservableObject
             "S.Operation.CompletionSummary",
             _session.SerialNumber ?? "—",
             _session.PartNumber ?? "—");
-        CompletionStats = Loc.Format("S.Operation.CompletionStats", ok, ng, pending, total);
+        CompletionStats = Loc.Format(
+            "S.Operation.CompletionStats",
+            stats.Ok,
+            stats.Ng,
+            stats.Pending,
+            stats.Total);
         CompletionHint = Loc.Format(
             "S.Operation.CompletionHint",
             Loc.Get(resultKey));

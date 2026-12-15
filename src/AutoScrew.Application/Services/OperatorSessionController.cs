@@ -146,6 +146,36 @@ public sealed class OperatorSessionController
             s.Positions.Select(p => p.Index).ToList(),
             s.States)).ToList();
 
+    /// <summary>整单（所有面）螺钉状态汇总；完成页统计请用此方法，勿仅用当前面 <see cref="ScrewStates"/>。</summary>
+    public JobScrewStats GetJobScrewStats()
+    {
+        var ok = 0;
+        var ng = 0;
+        var pending = 0;
+        var total = 0;
+        foreach (var surface in _surfaces)
+        {
+            foreach (var state in surface.States)
+            {
+                total++;
+                switch (state)
+                {
+                    case StationScrewState.Ok:
+                        ok++;
+                        break;
+                    case StationScrewState.Ng:
+                        ng++;
+                        break;
+                    case StationScrewState.Pending:
+                        pending++;
+                        break;
+                }
+            }
+        }
+
+        return new JobScrewStats(ok, ng, pending, total);
+    }
+
     public string? ResolvedProductImagePath => _resolvedImagePath;
 
     public double BoardWidth => _boardWidth;
@@ -175,6 +205,8 @@ public sealed class OperatorSessionController
         JobSessionPhase Phase,
         int CompletedScrewCount,
         int TotalScrewCount);
+
+    public readonly record struct JobScrewStats(int Ok, int Ng, int Pending, int Total);
 
     public bool IsActiveJobPhase =>
         _phase is JobSessionPhase.Running or JobSessionPhase.AwaitFlip or JobSessionPhase.NgLocked;
