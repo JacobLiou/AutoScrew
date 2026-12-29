@@ -305,6 +305,46 @@ public partial class MainViewModel : ObservableObject
                         detail: $"sn={inputSn}");
                 }
             }
+            else
+            {
+                var priorCompleted = await _session.TryGetPriorCompletedJobAsync(inputSn).ConfigureAwait(true);
+                if (priorCompleted is not null)
+                {
+                    var completedLocal = priorCompleted.CompletedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+                    var continueCompleted = ConfirmTips.ShowDialog(
+                        Loc.Format(
+                            "S.Operation.PriorCompletedPrompt",
+                            priorCompleted.SerialNumber,
+                            priorCompleted.PartNumber,
+                            priorCompleted.Result,
+                            completedLocal,
+                            priorCompleted.PriorJobCount),
+                        System.Windows.Application.Current?.MainWindow,
+                        Loc.Get("S.Operation.PriorCompletedTitle"));
+                    if (!continueCompleted)
+                    {
+                        _session.AbortAcceptedSerial(Loc.Get("S.Operation.PriorCompletedCancelled"));
+                        StatusMessage = Loc.Get("S.Operation.PriorCompletedCancelled");
+                        AuditHelper.Log(
+                            _audit,
+                            _appOptions,
+                            _user,
+                            AuditCategory.Operation,
+                            "Operation.PriorCompletedDeclined",
+                            detail: $"sn={inputSn}",
+                            success: false);
+                        return;
+                    }
+
+                    AuditHelper.Log(
+                        _audit,
+                        _appOptions,
+                        _user,
+                        AuditCategory.Operation,
+                        "Operation.PriorCompletedConfirmed",
+                        detail: $"sn={inputSn};count={priorCompleted.PriorJobCount}");
+                }
+            }
 
             var decision = await _changeover.EvaluateAsync(pn).ConfigureAwait(true);
             if (decision.NeedsChangeover)

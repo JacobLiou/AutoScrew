@@ -213,6 +213,9 @@
     <system:String x:Key="S.Operation.ActiveJobBlocked">请先复位会话后再扫描其它 SN。</system:String>
     <system:String x:Key="S.Operation.RestoreMemoryTitle">恢复作业记忆</system:String>
     <system:String x:Key="S.Operation.RestoreMemoryPrompt">检测到 SN「{0}」未完成作业（PN={1}，阶段={2}，已完成 {3}/{4} 钉）。是否恢复进度？选「否」将重新开始该 SN。</system:String>
+    <system:String x:Key="S.Operation.PriorCompletedTitle">该 SN 已完成过</system:String>
+    <system:String x:Key="S.Operation.PriorCompletedPrompt">本工位已完成过 SN「{0}」（PN={1}，结果={2}，完成时间={3}，历史 {4} 次）。再次作业可能重复锁附已拧紧螺钉。是否继续？</system:String>
+    <system:String x:Key="S.Operation.PriorCompletedCancelled">已取消：本工位曾完成过该 SN，未开始作业。</system:String>
     <system:String x:Key="S.Operation.LogRestoringMemory">正在恢复 SN {0} 的作业记忆…</system:String>
     <system:String x:Key="S.Operation.NgOverlayTitle">拧紧 NG — 作业已暂停</system:String>
     <system:String x:Key="S.Operation.NgScrewTitle">拧紧 NG — 作业已暂停</system:String>

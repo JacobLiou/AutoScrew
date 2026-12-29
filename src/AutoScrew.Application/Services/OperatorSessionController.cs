@@ -237,6 +237,17 @@ public sealed class OperatorSessionController
         return ToRestoreOffer(data);
     }
 
+    /// <summary>本工位该 SN 是否已有完成记录（不作为可恢复记忆）。</summary>
+    public Task<PriorCompletedJobOffer?> TryGetPriorCompletedJobAsync(
+        string serialNumber,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(serialNumber))
+            return Task.FromResult<PriorCompletedJobOffer?>(null);
+
+        return _checkpointStore.FindPriorCompletedJobAsync(serialNumber.Trim(), cancellationToken);
+    }
+
     /// <summary>按 SN 恢复作业记忆（可在 Accept 后的 LoadingRecipe 调用）。</summary>
     public async Task<bool> RestoreJobMemoryAsync(string serialNumber, CancellationToken cancellationToken = default)
     {

@@ -27,6 +27,11 @@ public interface ILockSessionRepository
         string serialNumber,
         CancellationToken cancellationToken = default);
 
+    /// <summary>本工位该 SN 是否已有完成记录（记忆 Completed 或 lock_records）。</summary>
+    Task<PriorCompletedJobOffer?> FindPriorCompletedJobAsync(
+        string serialNumber,
+        CancellationToken cancellationToken = default);
+
     /// <summary>最近一条可恢复记忆（非 Completed，且 phase 可恢复）。</summary>
     Task<SessionCheckpointData?> LoadLatestRestorableAsync(CancellationToken cancellationToken = default);
 
@@ -47,6 +52,13 @@ public interface ILockSessionRepository
 
     Task<long> SaveLockRecordAsync(LockJobResultPayload payload, CancellationToken cancellationToken = default);
 }
+
+public sealed record PriorCompletedJobOffer(
+    string SerialNumber,
+    string PartNumber,
+    string Result,
+    DateTimeOffset CompletedAt,
+    int PriorJobCount);
 
 public sealed record SessionCheckpointData(
     JobSessionPhase Phase,

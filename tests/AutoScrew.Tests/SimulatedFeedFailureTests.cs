@@ -106,6 +106,9 @@ public sealed class SimulatedFeedFailureTests
         public Task<SnJobMemoryStatus?> GetJobMemoryStatusAsync(string serialNumber, CancellationToken cancellationToken = default) =>
             Task.FromResult<SnJobMemoryStatus?>(null);
 
+        public Task<PriorCompletedJobOffer?> FindPriorCompletedJobAsync(string serialNumber, CancellationToken cancellationToken = default) =>
+            Task.FromResult<PriorCompletedJobOffer?>(null);
+
         public Task<SessionCheckpointData?> LoadLatestRestorableAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<SessionCheckpointData?>(null);
 

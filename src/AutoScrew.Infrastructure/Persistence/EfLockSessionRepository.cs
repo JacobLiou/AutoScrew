@@ -91,6 +91,56 @@ public sealed class EfLockSessionRepository(IDbContextFactory<AppDbContext> fact
         return row is null ? null : (SnJobMemoryStatus)row.Status;
     }
 
+    public async Task<PriorCompletedJobOffer?> FindPriorCompletedJobAsync(
+        string serialNumber,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(serialNumber))
+            return null;
+
+        var sn = serialNumber.Trim();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await EnsureLegacyMigratedAsync(db, cancellationToken).ConfigureAwait(false);
+
+        var records = (await db.LockRecords.AsNoTracking()
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .Where(x => string.Equals(x.SerialNumber?.Trim(), sn, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.EndedAt ?? x.StartedAt)
+            .ToList();
+
+        var memory = (await db.SnJobMemories.AsNoTracking()
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .FirstOrDefault(x => string.Equals(x.SerialNumber?.Trim(), sn, StringComparison.OrdinalIgnoreCase));
+
+        var memoryCompleted = memory is not null && memory.Status == (int)SnJobMemoryStatus.Completed;
+        if (records.Count == 0 && !memoryCompleted)
+            return null;
+
+        if (records.Count > 0)
+        {
+            var latest = records[0];
+            var partNumber = string.IsNullOrWhiteSpace(latest.PartNumber)
+                ? memory?.PartNumber ?? ""
+                : latest.PartNumber;
+            var result = string.IsNullOrWhiteSpace(latest.Result) ? "OK" : latest.Result;
+            return new PriorCompletedJobOffer(
+                sn,
+                partNumber,
+                result,
+                latest.EndedAt ?? latest.StartedAt,
+                records.Count);
+        }
+
+        return new PriorCompletedJobOffer(
+            sn,
+            memory!.PartNumber ?? "",
+            "OK",
+            memory.CompletedAt ?? memory.UpdatedAt,
+            1);
+    }
+
     public async Task<SessionCheckpointData?> LoadLatestRestorableAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);

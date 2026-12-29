@@ -34,6 +34,7 @@
   - 未完成或 NG：按 SN upsert 保留；复位会话挂起记忆、不删除。
   - 再扫同一 SN：确认框（阶段 + 已完成/总钉数）后恢复；取消则全新开工并覆盖记忆。
   - 全部成功：`Status=Completed` 保留成功记录，不再作为可恢复项。
+  - 已完成 SN 再扫：本工位若 `SnJobMemories.Completed` 或 `lock_records` 命中该 SN，须警告确认；取消则不开工。仅本机 SQLite，跨工位依赖 MES。
   - 启动：提示最近一条可恢复记忆（非 Completed）；拒绝恢复不删记忆。
   - 活跃作业时扫其它 SN：弹框拦截，须先复位。
   - 不含 `_screwRecords` 扭矩/曲线路径（与原先 T-07 一致）。

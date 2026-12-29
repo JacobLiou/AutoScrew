@@ -114,6 +114,47 @@ public sealed class CheckpointRestoreTests
         Assert.Null(await controller.GetCheckpointRestoreOfferAsync());
     }
 
+    [Fact]
+    public async Task Completed_IsFoundAsPriorCompletedJob()
+    {
+        await using var env = await RestoreEnv.CreateAsync();
+        var store = env.CheckpointStore;
+        var completedAt = DateTimeOffset.Parse("2026-08-10T08:05:00Z");
+        store.SetCompleted("SN-DONE", new SessionCheckpointData(
+            JobSessionPhase.Completed,
+            "SN-DONE",
+            "PN-CP",
+            0,
+            0,
+            [new SurfaceCheckpointSurface("S1", SurfaceProgressState.Complete, [StationScrewState.Ok])],
+            completedAt));
+
+        var controller = env.CreateFreshController(store);
+        var prior = await controller.TryGetPriorCompletedJobAsync("sn-done");
+        Assert.NotNull(prior);
+        Assert.Equal("SN-DONE", prior!.SerialNumber);
+        Assert.Equal("PN-CP", prior.PartNumber);
+        Assert.Equal("OK", prior.Result);
+        Assert.Equal(completedAt, prior.CompletedAt);
+        Assert.Equal(1, prior.PriorJobCount);
+        Assert.Null(await controller.TryGetRestorableMemoryAsync("SN-DONE"));
+    }
+
+    [Fact]
+    public async Task InProgress_IsNotPriorCompletedJob()
+    {
+        await using var env = await RestoreEnv.CreateAsync();
+        var controller = env.Controller;
+        controller.RequestScanDialog();
+        await controller.SubmitSerialNumberAsync("SN-A");
+        await controller.RunCurrentScrewCycleAsync();
+        await controller.ResetToIdleAsync();
+
+        var prior = await controller.TryGetPriorCompletedJobAsync("SN-A");
+        Assert.Null(prior);
+        Assert.NotNull(await controller.TryGetRestorableMemoryAsync("SN-A"));
+    }
+
     private sealed class RestoreEnv : IAsyncDisposable
     {
         private readonly string _tempDir;
@@ -205,6 +246,21 @@ public sealed class CheckpointRestoreTests
 
         public Task<SnJobMemoryStatus?> GetJobMemoryStatusAsync(string serialNumber, CancellationToken cancellationToken = default) =>
             Task.FromResult(GetStatus(serialNumber));
+
+        public Task<PriorCompletedJobOffer?> FindPriorCompletedJobAsync(
+            string serialNumber,
+            CancellationToken cancellationToken = default)
+        {
+            if (!_bySn.TryGetValue(serialNumber, out var row) || row.Status != SnJobMemoryStatus.Completed)
+                return Task.FromResult<PriorCompletedJobOffer?>(null);
+
+            return Task.FromResult<PriorCompletedJobOffer?>(new PriorCompletedJobOffer(
+                row.Data.SerialNumber,
+                row.Data.PartNumber,
+                "OK",
+                row.Data.UpdatedAt,
+                1));
+        }
 
         public Task<SessionCheckpointData?> LoadLatestRestorableAsync(CancellationToken cancellationToken = default)
         {

@@ -215,6 +215,9 @@ public sealed class OperatorSessionMultiSurfaceTests
         public Task<SnJobMemoryStatus?> GetJobMemoryStatusAsync(string serialNumber, CancellationToken cancellationToken = default) =>
             Task.FromResult(Last is null ? (SnJobMemoryStatus?)null : SnJobMemoryStatus.InProgress);
 
+        public Task<PriorCompletedJobOffer?> FindPriorCompletedJobAsync(string serialNumber, CancellationToken cancellationToken = default) =>
+            Task.FromResult<PriorCompletedJobOffer?>(null);
+
         public Task<SessionCheckpointData?> LoadLatestRestorableAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(Last);
 
