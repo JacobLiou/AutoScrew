@@ -14,7 +14,7 @@
             </ResourceDictionary.MergedDictionaries>
             <SolidColorBrush x:Key="BrushPending" Color="#FFD54F"/>
             <SolidColorBrush x:Key="BrushPendingWaiting" Color="#FFF59D"/>
-            <SolidColorBrush x:Key="BrushInProgress" Color="#FFC107"/>
+            <SolidColorBrush x:Key="BrushInProgress" Color="#FB8C00"/>
             <SolidColorBrush x:Key="BrushOk" Color="#43A047"/>
             <SolidColorBrush x:Key="BrushNg" Color="#E53935"/>
             <Style x:Key="ScrewMarkerStyle" TargetType="Ellipse">
@@ -35,7 +35,20 @@
                     </DataTrigger>
                     <DataTrigger Binding="{Binding State}" Value="{x:Static domain:StationScrewState.InProgress}">
                         <Setter Property="Fill" Value="{StaticResource BrushInProgress}"/>
+                        <Setter Property="Stroke" Value="#FFFFFF"/>
+                        <Setter Property="StrokeThickness" Value="3"/>
                         <Setter Property="Opacity" Value="1"/>
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard Name="InProgressBlinkStoryboard">
+                                <Storyboard RepeatBehavior="Forever">
+                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                     From="1" To="0.3" Duration="0:0:0.25" AutoReverse="True"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions>
+                            <StopStoryboard BeginStoryboardName="InProgressBlinkStoryboard"/>
+                        </DataTrigger.ExitActions>
                     </DataTrigger>
                     <MultiDataTrigger>
                         <MultiDataTrigger.Conditions>
