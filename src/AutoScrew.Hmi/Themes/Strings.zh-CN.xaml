@@ -96,7 +96,7 @@
     <system:String x:Key="S.Login.CreateAccountTitle">创建账号</system:String>
     <system:String x:Key="S.Login.CreateAccountBody">新账号由 MIMS 管理员在系统中创建；本机无法自助注册。请联系信息化或产线管理员。</system:String>
     <system:String x:Key="S.Login.ForgotPasswordTitle">忘记密码</system:String>
-    <system:String x:Key="S.Login.ForgotPasswordBody">无法打开默认邮件程序（通常为 Outlook）：{0}&#10;请手动发邮件至：{1}</system:String>
+    <system:String x:Key="S.Login.ForgotPasswordBody">操作员：请联系班组长，或联系 luoyanling@molex.com&#10;技术员：请直接联系 luoyanling@molex.com</system:String>
     <system:String x:Key="S.Login.HelpTitle">其他帮助</system:String>
     <system:String x:Key="S.Login.HelpBody">若无法连接 MIMS 数据库，请检查网络与 appsettings 中的数据库配置；开发环境可使用 appsettings.Development.json 中的演示账号。</system:String>
 
@@ -441,7 +441,6 @@
 
     <!-- Screw marker -->
     <system:String x:Key="S.Screw.TypeMenu">螺钉类型（圆圈大小）</system:String>
-    <system:String x:Key="S.Login.ForgotPasswordSubject">AutoScrew 忘记密码</system:String>
     <system:String x:Key="S.Mes.SnackbarTitle">MES</system:String>
     <system:String x:Key="S.Logs.SnackbarTitle">日志/审计</system:String>
 

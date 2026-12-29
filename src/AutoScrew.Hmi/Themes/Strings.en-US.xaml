@@ -90,7 +90,7 @@
     <system:String x:Key="S.Login.CreateAccountTitle">Create account</system:String>
     <system:String x:Key="S.Login.CreateAccountBody">New accounts are created by a MIMS administrator. Contact IT or line admin.</system:String>
     <system:String x:Key="S.Login.ForgotPasswordTitle">Forgot password</system:String>
-    <system:String x:Key="S.Login.ForgotPasswordBody">Could not open mail client: {0}&#10;Please email: {1}</system:String>
+    <system:String x:Key="S.Login.ForgotPasswordBody">Operators: contact your shift leader, or email luoyanling@molex.com&#10;Technicians: email luoyanling@molex.com directly</system:String>
     <system:String x:Key="S.Login.HelpTitle">Help</system:String>
     <system:String x:Key="S.Login.HelpBody">If MIMS is unreachable, check network and appsettings. Dev mode supports demo accounts in appsettings.Development.json.</system:String>
 
@@ -427,7 +427,6 @@
     <system:String x:Key="S.ExitAskWindow.ExitAskWindow_Content">Exit the application?</system:String>
 
     <system:String x:Key="S.Screw.TypeMenu">Screw type (circle size)</system:String>
-    <system:String x:Key="S.Login.ForgotPasswordSubject">AutoScrew password reset</system:String>
     <system:String x:Key="S.Mes.SnackbarTitle">MES</system:String>
     <system:String x:Key="S.Logs.SnackbarTitle">Logs / Audit</system:String>
 

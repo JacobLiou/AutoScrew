@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using AutoScrew.Application.Abstractions;
 using AutoScrew.Application.Configuration;
 using AutoScrew.Hmi.Models;
@@ -13,8 +12,6 @@ namespace AutoScrew.Hmi.ViewModels;
 
 public partial class LoginViewModel : ObservableObject
 {
-    private const string ForgotPasswordMailTo = "wanxin.wang@molex.com";
-
     private readonly IUserAuthenticationService _authentication;
     private readonly SessionCurrentUser _currentUser;
     private readonly LocalizationService _localization;
@@ -181,25 +178,10 @@ public partial class LoginViewModel : ObservableObject
             Loc.Get("S.Login.CreateAccountBody")));
 
     [RelayCommand]
-    private void OpenForgotPassword()
-    {
-        var subject = Uri.EscapeDataString(Loc.Get("S.Login.ForgotPasswordSubject"));
-        var uri = $"mailto:{ForgotPasswordMailTo}?subject={subject}";
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = uri,
-                UseShellExecute = true,
-            });
-        }
-        catch (Exception ex)
-        {
-            NoticeRequested?.Invoke(this, new LoginNotice(
-                Loc.Get("S.Login.ForgotPasswordTitle"),
-                Loc.Format("S.Login.ForgotPasswordBody", ex.Message, ForgotPasswordMailTo)));
-        }
-    }
+    private void OpenForgotPassword() =>
+        NoticeRequested?.Invoke(this, new LoginNotice(
+            Loc.Get("S.Login.ForgotPasswordTitle"),
+            Loc.Get("S.Login.ForgotPasswordBody")));
 
     [RelayCommand]
     private void OpenOtherHelp() =>
