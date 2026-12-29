@@ -19,7 +19,7 @@ public sealed class TighteningCycleTimeoutTests
         var mailbox = new CommandMailbox(transport, options, NullLogger.Instance);
         var runner = new TighteningCycleRunner(transport, mailbox, options, session, NullLogger.Instance);
 
-        var ex = await Assert.ThrowsAsync<IemdSdCommunicationException>(
+        var ex = await Assert.ThrowsAsync<IemdSdTighteningFinishTimeoutException>(
             () => runner.RunAsync(TighteningTrigger.Manual, CancellationToken.None));
 
         Assert.Contains("timed out", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -37,7 +37,7 @@ public sealed class TighteningCycleTimeoutTests
         var mailbox = new CommandMailbox(transport, options, NullLogger.Instance);
         var runner = new TighteningCycleRunner(transport, mailbox, options, session, NullLogger.Instance);
 
-        var ex = await Assert.ThrowsAsync<IemdSdCommunicationException>(
+        var ex = await Assert.ThrowsAsync<IemdSdTighteningFinishTimeoutException>(
             () => runner.RunAsync(TighteningTrigger.Manual, CancellationToken.None));
 
         Assert.Contains("timed out", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -60,7 +60,7 @@ public sealed class TighteningCycleTimeoutTests
         var mailbox = new CommandMailbox(transport, options, NullLogger.Instance);
         var runner = new TighteningCycleRunner(transport, mailbox, options, session, NullLogger.Instance);
 
-        var ex = await Assert.ThrowsAsync<IemdSdCommunicationException>(
+        var ex = await Assert.ThrowsAsync<IemdSdTighteningFinishTimeoutException>(
             () => runner.RunAsync(TighteningTrigger.Manual, CancellationToken.None));
 
         Assert.Contains("timed out", ex.Message, StringComparison.OrdinalIgnoreCase);

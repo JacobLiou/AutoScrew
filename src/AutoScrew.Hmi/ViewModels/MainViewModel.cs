@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Options;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
+using UDL.Delta.IemdSd.Exceptions;
 
 namespace AutoScrew.Hmi.ViewModels;
 
@@ -926,11 +927,23 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = ex.Message;
-            MessageTips.ShowDialog(
-                ex.Message,
-                System.Windows.Application.Current?.MainWindow,
-                Loc.Get("S.Dialog.Exception"));
+            if (IsTighteningFinishTimeout(ex))
+            {
+                var timeoutMessage = Loc.Get("S.Operation.TriggerWaitTimeout");
+                StatusMessage = timeoutMessage;
+                MessageTips.ShowDialog(
+                    timeoutMessage,
+                    System.Windows.Application.Current?.MainWindow,
+                    Loc.Get("S.Dialog.TriggerWaitTimeout"));
+            }
+            else
+            {
+                StatusMessage = ex.Message;
+                MessageTips.ShowDialog(
+                    ex.Message,
+                    System.Windows.Application.Current?.MainWindow,
+                    Loc.Get("S.Dialog.Exception"));
+            }
         }
         finally
         {
@@ -941,6 +954,17 @@ public partial class MainViewModel : ObservableObject
 
     private bool ShouldAutoChainNextScrew() =>
         _appOptions.Value.AutoChainNextScrew || _appOptions.Value.UseSimulatedHardware;
+
+    private static bool IsTighteningFinishTimeout(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is IemdSdTighteningFinishTimeoutException)
+                return true;
+        }
+
+        return false;
+    }
 
     private string BuildGuideHint()
     {

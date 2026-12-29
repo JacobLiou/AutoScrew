@@ -190,7 +190,7 @@ internal sealed class TighteningCycleRunner
             await Task.Delay(_options.TighteningPollIntervalMs, cancellationToken).ConfigureAwait(false);
         }
 
-        throw new IemdSdCommunicationException(
+        throw new IemdSdTighteningFinishTimeoutException(
             $"Tightening finish wait timed out after {timeoutMs} ms " +
             $"(0x{primaryAddr:X}={lastPrimary}, 0x{secondaryAddr:X}={lastSecondary}).");
     }

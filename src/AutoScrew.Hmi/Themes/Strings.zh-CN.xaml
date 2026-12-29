@@ -202,6 +202,7 @@
     <system:String x:Key="S.Operation.LogChangeoverDeploy">换产下发工艺 PN {0}（参数 + 顺序）…</system:String>
     <system:String x:Key="S.Operation.StatusPickTighten">取钉 + 拧紧（模拟）…</system:String>
     <system:String x:Key="S.Operation.StatusWaitTrigger">取钉完成，请按电批扳机拧紧…</system:String>
+    <system:String x:Key="S.Operation.TriggerWaitTimeout">等待扳机超时，请继续锁附当前钉</system:String>
     <system:String x:Key="S.Operation.StatusStepDone">本步完成。</system:String>
     <system:String x:Key="S.Operation.StatusUnlocked">已解锁，请继续。</system:String>
     <system:String x:Key="S.Operation.StatusReset">会话已复位。</system:String>
@@ -436,6 +437,7 @@
     <system:String x:Key="S.Dialog.ParkNgTitle">退出作业（挂起）</system:String>
     <system:String x:Key="S.Dialog.ParkNg">将退出当前作业并保存进度，不会立即重试。请先修好设备，再扫同一 SN 恢复。</system:String>
     <system:String x:Key="S.Dialog.Exception">运行异常</system:String>
+    <system:String x:Key="S.Dialog.TriggerWaitTimeout">等待超时</system:String>
     <system:String x:Key="S.ExitAskWindow.ExitAskWindow_Title">确认退出</system:String>
     <system:String x:Key="S.ExitAskWindow.ExitAskWindow_Content">确定要退出程序吗？</system:String>
 

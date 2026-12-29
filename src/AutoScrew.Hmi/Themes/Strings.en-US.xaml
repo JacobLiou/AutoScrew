@@ -195,6 +195,7 @@
     <system:String x:Key="S.Operation.LogChangeoverDeploy">Changeover deploy process PN {0} (parameters + sequences)…</system:String>
     <system:String x:Key="S.Operation.StatusPickTighten">Pick + tighten (simulated)…</system:String>
     <system:String x:Key="S.Operation.StatusWaitTrigger">Screw picked; pull the driver trigger to tighten…</system:String>
+    <system:String x:Key="S.Operation.TriggerWaitTimeout">Trigger wait timed out. Continue tightening the current screw.</system:String>
     <system:String x:Key="S.Operation.StatusStepDone">Step done.</system:String>
     <system:String x:Key="S.Operation.StatusUnlocked">Unlocked; continue.</system:String>
     <system:String x:Key="S.Operation.StatusReset">Session reset.</system:String>
@@ -423,6 +424,7 @@
     <system:String x:Key="S.Dialog.ParkNgTitle">Exit job (park)</system:String>
     <system:String x:Key="S.Dialog.ParkNg">The job will be parked and will not retry now. Fix the device, then rescan the same SN to resume.</system:String>
     <system:String x:Key="S.Dialog.Exception">Runtime error</system:String>
+    <system:String x:Key="S.Dialog.TriggerWaitTimeout">Wait timeout</system:String>
     <system:String x:Key="S.ExitAskWindow.ExitAskWindow_Title">Confirm exit</system:String>
     <system:String x:Key="S.ExitAskWindow.ExitAskWindow_Content">Exit the application?</system:String>
 
