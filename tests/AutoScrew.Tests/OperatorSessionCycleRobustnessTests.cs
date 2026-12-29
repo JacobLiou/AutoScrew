@@ -102,6 +102,48 @@ public sealed class OperatorSessionCycleRobustnessTests
         Assert.Equal("DEVICE_NG", env.Controller.LastErrorCode);
     }
 
+    [Fact]
+    public async Task UnlockNg_WhenLooseningDetected_EmitsLoosenedEvent()
+    {
+        await using var env = await RobustnessEnv.CreateAsync(omitLastOutcome: true);
+
+        env.Controller.RequestScanDialog();
+        await env.Controller.SubmitSerialNumberAsync("SN-ROB-LOOSEN-01");
+        await env.Controller.RunCurrentScrewCycleAsync();
+        Assert.Equal(JobSessionPhase.NgLocked, env.Controller.Phase);
+
+        var events = new List<ScrewCycleProgressEventArgs>();
+        env.Controller.ScrewCycleProgress += (_, e) => events.Add(e);
+
+        env.Hardware.LastLooseningOk = true;
+        await env.Controller.UnlockNgContinueAsync();
+
+        var loosened = Assert.Single(events, e => e.Step == ScrewCycleProgressStep.Loosened);
+        Assert.Equal("顶面", loosened.SurfaceName);
+        Assert.Equal(1, loosened.LocalScrewIndex);
+        Assert.Equal("OK", loosened.ErrorMessage);
+        Assert.Equal(JobSessionPhase.Running, env.Controller.Phase);
+    }
+
+    [Fact]
+    public async Task UnlockNg_WhenNoLoosening_NoLoosenedEvent()
+    {
+        await using var env = await RobustnessEnv.CreateAsync(omitLastOutcome: true);
+
+        env.Controller.RequestScanDialog();
+        await env.Controller.SubmitSerialNumberAsync("SN-ROB-LOOSEN-02");
+        await env.Controller.RunCurrentScrewCycleAsync();
+        Assert.Equal(JobSessionPhase.NgLocked, env.Controller.Phase);
+
+        var events = new List<ScrewCycleProgressEventArgs>();
+        env.Controller.ScrewCycleProgress += (_, e) => events.Add(e);
+
+        await env.Controller.UnlockNgContinueAsync();
+
+        Assert.DoesNotContain(events, e => e.Step == ScrewCycleProgressStep.Loosened);
+        Assert.Equal(JobSessionPhase.Running, env.Controller.Phase);
+    }
+
     private sealed class RobustnessEnv : IAsyncDisposable
     {
         public OperatorSessionController Controller { get; }
@@ -187,6 +229,9 @@ public sealed class OperatorSessionCycleRobustnessTests
         public LockHardwareOutcome? LastOutcome { get; private set; }
 
         public TighteningCurveDiagnostic? LastCurveDiagnostic { get; private set; }
+
+        /// <summary>可设置的拧松结果，用于模拟解锁清错时从控制器读到拧松记录。</summary>
+        public bool? LastLooseningOk { get; set; }
 
         public void ResetEnteredTighten() =>
             _enteredTighten = new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using AutoScrew.Application.Abstractions;
 using AutoScrew.Domain.Curves;
 using Microsoft.Extensions.Logging;
+using UDL.Delta.IemdSd;
 using UDL.Delta.IemdSd.Protocol;
 
 namespace AutoScrew.Infrastructure.Hardware;
@@ -30,11 +31,14 @@ public sealed class IemdSdLockStationHardware : ILockStationHardware
 
     public TighteningCurveDiagnostic? LastCurveDiagnostic { get; private set; }
 
+    public bool? LastLooseningOk { get; private set; }
+
     public Task PickScrewAsync(CancellationToken cancellationToken = default) =>
         _feederSim.PickScrewAsync(cancellationToken);
 
     public async Task ClearErrorsAsync(CancellationToken cancellationToken = default)
     {
+        LastLooseningOk = null;
         try
         {
             await _devices.EnsureClientAsync(cancellationToken).ConfigureAwait(false);
@@ -45,12 +49,34 @@ public sealed class IemdSdLockStationHardware : ILockStationHardware
                 return;
             }
 
+            // 审计用途：清错前先读拧松结果（0x27），有记录则捕获并清标志；失败不影响解锁。
+            await CaptureLooseningResultAsync(client, cancellationToken).ConfigureAwait(false);
+
             await client.ClearErrorsAsync(cancellationToken).ConfigureAwait(false);
             _logger.LogInformation("IEMD-SD ClearErrors completed.");
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "ClearErrors failed; unlock may still proceed.");
+        }
+    }
+
+    private async Task CaptureLooseningResultAsync(IIemdSdClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var status = await client.ReadOperatingStatusAsync(cancellationToken).ConfigureAwait(false);
+            if (status.LooseningResult is not (DeviceTighteningStatus.Ok or DeviceTighteningStatus.Ng))
+                return;
+
+            LastLooseningOk = status.LooseningResult == DeviceTighteningStatus.Ok;
+            await client.ClearLooseningResultAsync(cancellationToken).ConfigureAwait(false);
+            _logger.LogInformation("Loosening result captured before ClearErrors: {Result}.", status.LooseningResult);
+        }
+        catch (Exception ex)
+        {
+            LastLooseningOk = null;
+            _logger.LogWarning(ex, "Read/clear loosening result failed; audit log skipped, unlock unaffected.");
         }
     }
 

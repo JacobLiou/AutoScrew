@@ -172,6 +172,7 @@
     <system:String x:Key="S.Operation.LogScrewTightening">[{0}] screw {1} · tightening</system:String>
     <system:String x:Key="S.Operation.LogOk">[{0}] screw {1} · OK</system:String>
     <system:String x:Key="S.Operation.LogNg">[{0}] screw {1} · NG — {2}</system:String>
+    <system:String x:Key="S.Operation.LogLoosen">[{0}] screw {1} · loosened ({2})</system:String>
     <system:String x:Key="S.Operation.LogFeedNg">[{0}] screw {1} · feed fault — {2}</system:String>
     <system:String x:Key="S.Operation.LogSurfaceDone">[{0}] surface complete ({1} screws OK)</system:String>
     <system:String x:Key="S.Operation.LogAwaitFlip">Await flip · [{0}] → [{1}]</system:String>

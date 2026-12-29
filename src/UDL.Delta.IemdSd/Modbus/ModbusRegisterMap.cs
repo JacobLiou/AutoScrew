@@ -23,6 +23,8 @@ public static class ModbusRegisterMap
 
     public const int TotalAngle = 0x24;
     public const int TighteningResultLegacy = 0x26;
+    /// <summary>拧松结果（1: OK; 2: NOK），R/W，不会自动清除，需显式写 0 或 0x19 Bit4 清除。</summary>
+    public const int LooseningResult = 0x27;
 
     public const int Ready = 0x1F52;
     public const int TighteningFinish = 0x1F5D;

@@ -1218,6 +1218,16 @@ public sealed class OperatorSessionController
         {
             _logger.LogWarning(ex, "ClearErrors before unlock failed; continuing unlock.");
         }
+
+        // 审计记录：清错时若从控制器读到拧松结果（NG 后操作员已拧松），补记一条拧松日志。
+        if (_hardware.LastLooseningOk is { } looseningOk)
+        {
+            NotifyScrewCycleProgress(
+                ScrewCycleProgressStep.Loosened,
+                _activeSurfaceName ?? _activeSurfaceId ?? "",
+                _lastFailedScrewLocalIndex,
+                looseningOk ? "OK" : "NOK");
+        }
     }
 
     private void ApplyUnlockNgCore(string? auditAction, string? auditDetail)

@@ -10,6 +10,12 @@ public interface ILockStationHardware
     /// <summary>最近一次 #751 曲线读回诊断；无周期时为 null。</summary>
     TighteningCurveDiagnostic? LastCurveDiagnostic { get; }
 
+    /// <summary>
+    /// 解锁清错时从控制器读到的拧松结果（0x27）：true=拧松 OK，false=拧松 NOK，null=无拧松记录或不支持。
+    /// 仅用于审计日志；仿真与测试默认无拧松记录。
+    /// </summary>
+    bool? LastLooseningOk => null;
+
     IAsyncEnumerable<TorqueAngleSample> RunTighteningAsync(
         TighteningContext context,
         CancellationToken cancellationToken = default);

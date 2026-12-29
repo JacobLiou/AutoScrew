@@ -344,6 +344,9 @@ public sealed class IemdSdClient : IIemdSdClient
     public Task<OperatingStatusSnapshot> ReadOperatingStatusAsync(CancellationToken cancellationToken = default) =>
         _session.RunAsync(ct => _typed.ReadOperatingStatusAsync(ct), cancellationToken);
 
+    public Task ClearLooseningResultAsync(CancellationToken cancellationToken = default) =>
+        _session.RunAsync(ct => _typed.ClearLooseningResultAsync(ct), cancellationToken);
+
     public Task LoginAsync(int role, int passwordHash, CancellationToken cancellationToken = default) =>
         _typed.LoginAsync(role, passwordHash, cancellationToken);
 

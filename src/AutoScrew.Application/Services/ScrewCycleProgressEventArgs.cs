@@ -4,6 +4,8 @@ public enum ScrewCycleProgressStep
 {
     Started,
     Picking,
+    /// <summary>解锁清错时从控制器读到的拧松结果（审计记录，不影响主流程）。</summary>
+    Loosened,
     PickCompleteWaitTrigger,
     Tightening,
     CompletedOk,

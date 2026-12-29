@@ -426,6 +426,7 @@ internal sealed class IemdSdTypedCommands
         return new OperatingStatusSnapshot
         {
             TighteningResult = (DeviceTighteningStatus)(ushort)At(words, 0x26),
+            LooseningResult = (DeviceTighteningStatus)(ushort)At(words, ModbusRegisterMap.LooseningResult),
             FinalTorqueNm = At(words, 0x2B) / 1000f,
             CompTorqueNm = At(words, 0x2C) / 1000f,
             TotalAngle = At(words, 0x24),
@@ -434,6 +435,10 @@ internal sealed class IemdSdTypedCommands
             TighteningFinish = finish,
         };
     }
+
+    /// <summary>写 0 清拧松结果标志（0x27），避免陈旧结果被重复读取。</summary>
+    public Task ClearLooseningResultAsync(CancellationToken ct) =>
+        _transport.WriteSingleAsync(ModbusRegisterMap.LooseningResult, 0, ct);
 
     public Task LimitTighteningAsync(CancellationToken ct) =>
         ExecuteMailbox((int)ModbusFunctionCode.Write_restrict_tightening_operation, ct);

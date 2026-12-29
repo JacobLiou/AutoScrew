@@ -165,6 +165,9 @@ public interface IIemdSdClient : IAsyncDisposable
 
     Task<OperatingStatusSnapshot> ReadOperatingStatusAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>写 0 清拧松结果标志（0x27）；读取拧松结果后调用，避免重复上报。</summary>
+    Task ClearLooseningResultAsync(CancellationToken cancellationToken = default);
+
     Task LoginAsync(int role, int passwordHash, CancellationToken cancellationToken = default);
 
     Task LogoutAsync(CancellationToken cancellationToken = default);

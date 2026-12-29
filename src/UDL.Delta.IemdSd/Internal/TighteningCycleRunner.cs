@@ -204,6 +204,9 @@ internal sealed class TighteningCycleRunner
             .ConfigureAwait(false);
         await _transport.WriteSingleAsync(ModbusRegisterMap.TighteningResultLegacy, 0, cancellationToken)
             .ConfigureAwait(false);
+        // 0x27 不会自动清除：周期开始一并清掉，保证解锁时读到的拧松结果是本周期 NG 之后产生的。
+        await _transport.WriteSingleAsync(ModbusRegisterMap.LooseningResult, 0, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public Task<uint> ReadReportIdAsync(CancellationToken cancellationToken) =>

@@ -139,6 +139,8 @@ public sealed class ControllerTraceServiceTests
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+        public Task ClearLooseningResultAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public Task ConnectAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task ProbeConnectionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task InitializeAsync(IemdSdInitOptions? initOptions = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
